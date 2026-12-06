@@ -65,7 +65,7 @@ import { advancedPrincipalPropertySearch } from '@/services/caldavService.js'
 import { checkResourceAvailability } from '@/services/freeBusyService.js'
 import useCalendarObjectInstanceStore from '@/store/calendarObjectInstance.js'
 import usePrincipalsStore from '@/store/principals.js'
-import { isPendingResourceBooking, organizerDisplayName, removeMailtoPrefix } from '@/utils/attendee.js'
+import { isOrganizerOrDelegate, isPendingResourceBooking, organizerDisplayName, removeMailtoPrefix } from '@/utils/attendee.js'
 import logger from '@/utils/logger.js'
 export default {
 	name: 'ResourceList',
@@ -81,6 +81,11 @@ export default {
 		isReadOnly: {
 			type: Boolean,
 			required: true,
+		},
+
+		calendar: {
+			type: Object,
+			default: null,
 		},
 	},
 
@@ -140,8 +145,15 @@ export default {
 				return true
 			}
 
-			const organizerEmail = removeMailtoPrefix(this.calendarObjectInstance.organizer.uri)
-			return organizerEmail === this.principalsStore.getCurrentUserPrincipalEmail
+			const delegatorEmail = this.calendar?.isDelegated
+				? this.principalsStore.getPrincipalByUrl(this.calendar.delegatorUrl)?.emailAddress
+				: null
+			return isOrganizerOrDelegate(
+				this.principalsStore.getCurrentUserPrincipalEmail,
+				this.calendarObjectInstance.organizer.uri,
+				this.calendar,
+				delegatorEmail,
+			)
 		},
 
 		resourceBookingEnabled() {
